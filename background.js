@@ -135,11 +135,42 @@ async function changeFileName(
       filename: `NamedDownloads/${safeTitle}${extension}`,
     });
   } else {
-    suggest({
-      filename: `NamedDownloads/${suggestedResponse.text}-${suggestedResponse.randomSalt}${extension}`,
-    });
+    // Instead of a random salt, derive a deterministic salt from the download URL,
+    // so re-downloading the same post always yields the same file name
+    const salt = await generateUrlSalt(downloadItem.url);
+    if (salt) {
+      suggest({
+        filename: `NamedDownloads/${suggestedResponse.text}-${salt}${extension}`,
+      });
+    } else {
+      suggest({
+        filename: `NamedDownloads/${suggestedResponse.text}${extension}`,
+      });
+    }
   }
   return true;
+}
+
+// Derive a short, deterministic salt from the download URL.
+// Only origin + path are hashed (the query string is ignored), so the same
+// image requested at different qualities (name=large -> name=orig) still
+// produces the same salt, and the same post always gets the same file name.
+async function generateUrlSalt(url) {
+  try {
+    const parsed = new URL(url);
+    const digest = await crypto.subtle.digest(
+      "SHA-1",
+      new TextEncoder().encode(parsed.origin + parsed.pathname),
+    );
+    return (
+      Array.from(new Uint8Array(digest))
+        .map((byte) => byte.toString(16).padStart(2, "0"))
+        .join("")
+        .slice(0, 12)
+    );
+  } catch {
+    return null;
+  }
 }
 
 // If download is from twitter and it is small compressed version, retrigger download with original version

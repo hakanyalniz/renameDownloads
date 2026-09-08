@@ -24,9 +24,10 @@ chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
       if (artistName === "default") {
         sendResponse({ text: "default" });
       } else {
+        // The salt is now derived from the download URL in the background script,
+        // so only the author name is sent back
         sendResponse({
           text: artistName,
-          randomSalt: randomizeTitleGenerator(),
         });
       }
     } catch (error) {
