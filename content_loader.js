@@ -2,14 +2,16 @@ const mainElement = document.querySelector("main");
 
 const siteParsers = {
   "gelbooru.com": () => fetchGelbooruArtistName(),
-  "x.com": () => fetchTwitterArtistName(),
+  "x.com": (downloadUrl) => fetchTwitterArtistName(downloadUrl),
 };
 
-function getSiteData() {
+function getSiteData(downloadUrl) {
   const host = window.location.hostname.replace("www.", "");
   const scraper = siteParsers[host];
+  console.log("scraper", scraper);
+
   if (scraper) {
-    return scraper();
+    return scraper(downloadUrl);
   } else {
     return "default";
   }
@@ -17,7 +19,7 @@ function getSiteData() {
 
 chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
   if (request.action === "GET_PAGE_DATA") {
-    const artistName = getSiteData();
+    const artistName = getSiteData(request.downloadUrl);
     console.log("artistName", artistName);
 
     try {

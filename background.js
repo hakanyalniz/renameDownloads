@@ -40,7 +40,9 @@ function sendChangeAccordingToSite(downloadItem, suggest) {
   getCurrentTab().then((currentTab) => {
     chrome.tabs.sendMessage(
       currentTab.id,
-      { action: "GET_PAGE_DATA" },
+      // The download URL is included so site parsers can match the page
+      // against the exact media being downloaded (used by the twitter parser)
+      { action: "GET_PAGE_DATA", downloadUrl: downloadItem.url },
       (response) => {
         console.log("response", response);
         console.log("suggest", suggest);
@@ -162,12 +164,10 @@ async function generateUrlSalt(url) {
       "SHA-1",
       new TextEncoder().encode(parsed.origin + parsed.pathname),
     );
-    return (
-      Array.from(new Uint8Array(digest))
-        .map((byte) => byte.toString(16).padStart(2, "0"))
-        .join("")
-        .slice(0, 12)
-    );
+    return Array.from(new Uint8Array(digest))
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("")
+      .slice(0, 12);
   } catch {
     return null;
   }
